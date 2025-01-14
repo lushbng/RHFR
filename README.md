@@ -2,7 +2,7 @@
 
 
 
-![Illustrating the architecture of the proposed HRNet](figs/feature_parse.jpg)
+![Illustrating the architecture of the proposed RMPG](figs/feature_parse.jpg)
 ## Main Results
 ### Results on COCO val2017 with detector having human AP of 56.4 on COCO val2017 dataset
 | Method            | Input size | #Params | Backbone |    AP |config|log|weight|
