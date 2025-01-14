@@ -33,7 +33,7 @@ nohup ./sh/test.sh>out.log 2>&1 &
 
 ### Citation
 If you use our code or models in your research, please cite with:
-```
+<!-- ```
 @article{PGBS,
 	title={Human Pose Estimation via Parse Graph of Body Structure},
 	author={Liu, Shibang and Xie, Xuemei and Shi, Guangming},
@@ -42,4 +42,4 @@ If you use our code or models in your research, please cite with:
 	publisher={IEEE}
 }
 
-``` 
+```  -->
