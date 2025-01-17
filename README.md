@@ -19,7 +19,7 @@
 ### For the numbers and depth of parse graph, please modify:
 ```
 # Number of child nodes of the root node 
-`gp`
+gp
 # Depth of parse graph
 ew
 # Number of child nodes at different depths
