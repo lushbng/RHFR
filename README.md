@@ -25,7 +25,7 @@ ew
 # Number of child nodes at different depths
 gp_list
 ```
-### in the corresponding configuration file.
+### The gp, ew, gp_list in the corresponding configuration file.
 ### Training and Testing
 ```
 cd RMPG_mmpose_based/sh
