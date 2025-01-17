@@ -18,11 +18,14 @@
 ### For installation and environment setup, Please refer to mmpose (https://github.com/open-mmlab/mmpose) and vitpose (https://github.com/ViTAE-Transformer/ViTPose)
 ### For the numbers and depth of parse graph, please modify:
 ```
-gp：Number of child nodes of the root node
-ew: Depth of parse graph
-gp_list: Number of child nodes at different depths
+# Number of child nodes of the root node 
+gp
+# Depth of parse graph
+ew
+# Number of child nodes at different depths
+gp_list
 ```
-in the corresponding configuration file
+in the corresponding configuration file.
 ### Training and Testing
 ```
 cd RMPG_mmpose_based/sh
