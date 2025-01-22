@@ -56,7 +56,7 @@ nohup ./sh/test.sh>out.log 2>&1 &
 ### Citation
 If you use our code or models in your research, please cite with:
 ```
-@misc{liu2025refinementmodulebasedparse,
+@misc{RMPG,
       title={Refinement Module based on Parse Graph of Feature Map for Human Pose Estimation}, 
       author={Shibang Liu and Xuemei Xie and Guangming Shi},
       year={2025},
