@@ -55,13 +55,14 @@ nohup ./sh/test.sh>out.log 2>&1 &
 
 ### Citation
 If you use our code or models in your research, please cite with:
-<!-- ```
-@article{PGBS,
-	title={Human Pose Estimation via Parse Graph of Body Structure},
-	author={Liu, Shibang and Xie, Xuemei and Shi, Guangming},
-	journal=TCSVT,
-	year={2024},
-	publisher={IEEE}
+```
+@misc{liu2025refinementmodulebasedparse,
+      title={Refinement Module based on Parse Graph of Feature Map for Human Pose Estimation}, 
+      author={Shibang Liu and Xuemei Xie and Guangming Shi},
+      year={2025},
+      eprint={2501.11069},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/2501.11069}, 
 }
-
-```  -->
+```  
