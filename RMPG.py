@@ -1,6 +1,6 @@
-# The code will be open source soon
 import torch.nn as nn
-class my_parse(nn.Module):  
+import torch
+class Parse(nn.Module):  
     def __init__(
             self, dim, gp=2, down_sample_rate=0, expend_w=2, gp_list=[2, 2], repeat=1,
             block_cfg=None): 
@@ -22,7 +22,7 @@ class my_parse(nn.Module):
             x = x + self.Mlp[i](x.clone(), h, w)
         return x
 
-class par_and_com(nn.Module):  
+class Deco_and_Comp(nn.Module):  
     def __init__(
             self, dim, gp=2, down_sample_rate=0, expend_w=2, gp_list=[2, 2],
             block_cfg=None): 
@@ -43,7 +43,7 @@ class par_and_com(nn.Module):
         if expend_w <= 0:
             self.block = nn.ModuleList([nn.Identity() for i in range(gp)])
         else:
-            self.block = nn.ModuleList([par_and_com(dim=self.primi_dim, gp=gp_list[expend_w - 1], expend_w=expend_w - 1,
+            self.block = nn.ModuleList([Deco_and_Comp(dim=self.primi_dim, gp=gp_list[expend_w - 1], expend_w=expend_w - 1,
                                                     gp_list=gp_list, down_sample_rate=down_sample_rate,
                                                     block_cfg=block_cfg) for i in range(gp)])
     def forward(self, x):  #
@@ -200,3 +200,7 @@ class Attention(nn.Module):
             res = F.interpolate(res, scale_factor=self.dr, mode='bilinear', align_corners=False)
         res = self.mlp(res, H, W)  
         return res
+if __name__ == "__main__":
+    tensor = torch.randn(B, C, H, W)
+    Parse_example=Parse(dim=C,down_sample_rate=4,expend_w=1,gp_list=2,gp=2)#gp=[2,2]
+    res=Parse_example(tensor)

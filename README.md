@@ -1,12 +1,10 @@
 # Refinement Module based on Parse Graph of Feature Map for Human Pose Estimation (RMPG)
 
-
-
 ![Illustrating the overview of the proposed RMPG](figs/feature_parse.jpg) 
 
 ![Illustrating the specific design of the proposed RMPG](figs/method.jpg)
-## Main Results
-### Results on COCO val2017 with detector having human AP of 56.4 on COCO val2017 dataset
+# Main Results
+## Results on COCO val2017 with detector having human AP of 56.4 on COCO val2017 dataset
 | Method            | Input size | #Params | Backbone |    AP |config|log|weight|
 |--------------------|------------|---------|--------|-------|----|----|-------|
 | SimpleBaselines+RMPG<sub>gp=[2,2]     |    256x192 | 38.0M   |   ResNet-50 | 0.725  |[config](RMPG_mmpose_based/configs/body_2d_keypoint/topdown_heatmap/coco/td-hm_res50_8xb64-210e_coco-256x192.py)|[log](https://drive.google.com/file/d/1MB_xKSj3cfeqqgqNnBThH-TUw0Lj3B5n/view?usp=drive_link)|[weight](https://drive.google.com/file/d/1EE320Ea5a9Yi3Ywpur1KPgElGSZ0vPnJ/view?usp=drive_link)
@@ -27,9 +25,9 @@
 | ViTPose+RMPG<sub>gp=[2,2,2]             |    256x192 | 121.8M   |   ViTPose-B| 0.760 |[config](RMPG_vitpose_based/configs/body/2d_kpt_sview_rgb_img/topdown_heatmap/coco/ViTPose_base_coco_256x192.py)|[log](https://drive.google.com/file/d/1vywCUOLcQeY-N4psMwrv97SrW_dJTrZO/view?usp=drive_link)|[weight](https://drive.google.com/file/d/1zub-sONsABkSV_G3jTiu0PBuJ3amgphs/view?usp=drive_link)
 
 
-## Quick start
-### For installation and environment setup, Please refer to mmpose (https://github.com/open-mmlab/mmpose) and vitpose (https://github.com/ViTAE-Transformer/ViTPose)
-### For the numbers and depth of parse graph, please modify:
+# Quick start
+For installation and environment setup, Please refer to mmpose (https://github.com/open-mmlab/mmpose) and vitpose (https://github.com/ViTAE-Transformer/ViTPose)
+## For the numbers and depth of parse graph, please modify:
 ```
 # Number of child nodes of the root node 
 gp
@@ -38,22 +36,24 @@ ew
 # Number of child nodes at different depths
 gp_list
 ```
-### The gp, ew, gp_list in the corresponding configuration file.
-### Training and Testing
+The gp, ew, gp_list in the corresponding configuration file.
+
+# Training and Testing
 ```
 cd RMPG_mmpose_based/sh
 nohup ./sh/train_coco_50.sh>out.log 2>&1 &
 nohup ./sh/train_coco_101.sh>out.log 2>&1 &
 nohup ./sh/train_hourglass.sh>out.log 2>&1 &
 nohup ./sh/test.sh>out.log 2>&1 &
-
+```
+```
 cd RMPG_vitpose_based/sh
 nohup ./sh/train.sh>out.log 2>&1 &
 nohup ./sh/test.sh>out.log 2>&1 &
 ```
 
 
-### Citation
+# Citation
 If you use our code or models in your research, please cite with:
 ```
 @misc{RMPG,
