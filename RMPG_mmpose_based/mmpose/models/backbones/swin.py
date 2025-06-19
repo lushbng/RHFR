@@ -18,6 +18,244 @@ from ..utils.transformer import PatchEmbed, PatchMerging
 from .base_backbone import BaseBackbone
 from .utils import get_state_dict
 from .utils.ckpt_convert import swin_converter
+import math
+class RMPG(nn.Module): 
+    def __init__(
+            self, dim, gp=2, down_sample_rate=0, expend_w=2, gp_list=[2, 2], repeat=1,
+            block_cfg=None): 
+        super().__init__()
+        self.per_and_com_list = nn.ModuleList([par_and_com(dim=dim, gp=gp, down_sample_rate=down_sample_rate,
+                                                           expend_w=expend_w, gp_list=gp_list, block_cfg=block_cfg) for
+                                               i in range(repeat)])
+
+
+        self.Mlp = nn.ModuleList([Mlp1(dim, dim * 4, dim) for j in range(repeat)])
+
+    def forward(self, x):
+        for i in range(len(self.per_and_com_list)):
+            x = x+self.per_and_com_list[i](x.clone())
+            _, _, h, w = x.shape
+            x = x+ self.Mlp[i](x.clone(), h, w)
+        return x
+
+    def _make_stage(self, layer_config, num_inchannels, multi_scale_output=True):
+        num_modules = layer_config['NUM_MODULES']
+        num_branches = layer_config['NUM_BRANCHES']
+        num_blocks = layer_config['NUM_BLOCKS']
+        num_channels = layer_config['NUM_CHANNELS']
+        block = blocks_dict[layer_config['BLOCK']]
+        fuse_method = layer_config['FUSE_METHOD']
+
+        modules = []
+        for i in range(num_modules):
+            # multi_scale_output is only used last module
+            if not multi_scale_output and i == num_modules - 1:
+                reset_multi_scale_output = False
+            else:
+                reset_multi_scale_output = True
+
+            modules.append(
+                HighResolutionModule(
+                    num_branches,
+                    block,
+                    num_blocks,
+                    num_inchannels,
+                    num_channels,
+                    fuse_method,
+                    reset_multi_scale_output
+                )
+            )
+            num_inchannels = modules[-1].get_num_inchannels()
+
+        return nn.Sequential(*modules), num_inchannels
+
+
+class par_and_com(nn.Module): 
+    def __init__(
+            self, dim, gp=2, down_sample_rate=0, expend_w=2, gp_list=[2, 2],
+            block_cfg=None):  
+        super().__init__()
+        '''
+        gp 分裂个数
+        dim 特征通道数 c_gp=dim//gp
+        '''
+        self.gp = gp 
+        self.dim = dim  
+        self.primi_dim = self.dim // self.gp  
+        self.all_att = Attention1(dim=self.dim,
+                                 down_rate=down_sample_rate, num_heads=self.gp,
+                                 block_cfg=block_cfg)  
+
+        if expend_w <= 0:
+            self.block = nn.ModuleList([nn.Identity() for i in range(gp)])
+        else:
+            self.block = nn.ModuleList([par_and_com(dim=self.primi_dim, gp=gp_list[expend_w - 1], expend_w=expend_w - 1,
+                                                    gp_list=gp_list, down_sample_rate=down_sample_rate,
+                                                    block_cfg=block_cfg) for i in range(gp)])
+
+    def forward(self, x):  #
+        B, N, H, W = x.shape
+        out_list = []
+        pre_list = torch.chunk(x.clone(), self.gp, dim=1)  # gp=parts
+
+        for i in range(self.gp):
+            t = pre_list[i].clone()
+            # t = self.stage[i]([t])[0]
+            t = self.block[i](t.clone())
+            out_list.append(t.clone())
+        x_in = torch.cat(out_list, dim=1)  # B,N,H,W
+        res = self.all_att(x_in)  # 上下文关系，全局注意力
+
+        return res
+
+
+class Mlp1(nn.Module):
+    def __init__(
+            self,
+            in_features,
+            hidden_features=None,
+            out_features=None,
+            act_layer=nn.GELU,
+            dw_act_layer=nn.GELU,
+            drop=0.0,
+            conv_cfg=None,
+            norm_cfg=dict(type="BN", requires_grad=True),
+    ):
+        super().__init__()
+        out_features = out_features or in_features
+        hidden_features = hidden_features or in_features
+        self.fc1 = nn.Conv2d(in_features, hidden_features, kernel_size=1, stride=1, padding=0, bias=True)
+
+        self.act1 = nn.ReLU(inplace=True)
+        self.norm1 = nn.BatchNorm2d(hidden_features)
+        self.dw3x3 = nn.Conv2d(hidden_features, hidden_features, kernel_size=3, stride=1, padding=1,
+                               groups=hidden_features, bias=True)
+
+        self.act2 = nn.ReLU(inplace=True)
+        self.norm2 = nn.BatchNorm2d(hidden_features)
+        self.fc2 = nn.Conv2d(hidden_features, out_features, kernel_size=1, stride=1, padding=0, bias=True)
+
+        self.act3 = nn.ReLU(inplace=True)
+        self.norm3 = nn.BatchNorm2d(out_features)
+        # self.drop = nn.Dropout(drop, inplace=True)
+
+    def forward(self, x, H, W):
+        if len(x.shape) == 3:
+            B, N, C = x.shape
+            if N == (H * W + 1):
+                cls_tokens = x[:, 0, :]
+                x_ = x[:, 1:, :].permute(0, 2, 1).contiguous().reshape(B, C, H, W)
+            else:
+                x_ = x.permute(0, 2, 1).contiguous().reshape(B, C, H, W)
+
+            x_ = self.fc1(x_)
+            x_ = self.norm1(x_)
+            x_ = self.act1(x_)
+            x_ = self.dw3x3(x_)
+            x_ = self.norm2(x_)
+            x_ = self.act2(x_)
+            # x_ = self.drop(x_)
+            x_ = self.fc2(x_)
+            x_ = self.norm3(x_)
+            x_ = self.act3(x_)
+            # x_ = self.drop(x_)
+            x_ = x_.reshape(B, C, -1).permute(0, 2, 1).contiguous()
+            if N == (H * W + 1):
+                x = torch.cat((cls_tokens.unsqueeze(1), x_), dim=1)
+            else:
+                x = x_
+            return x
+
+        elif len(x.shape) == 4:
+            x = self.fc1(x)
+            x = self.norm1(x)
+            x = self.act1(x)
+            x = self.dw3x3(x)
+            x = self.norm2(x)
+            x = self.act2(x)
+            # x = self.drop(x)
+            x = self.fc2(x)
+            x = self.norm3(x)
+            x = self.act3(x)
+            # x = self.drop(x)
+            return x
+
+        else:
+            raise RuntimeError("Unsupported input shape: {}".format(x.shape))
+
+
+class Attention1(nn.Module):
+    def __init__(
+            self, dim, num_heads=1, qkv_bias=True, qk_scale=None,
+            proj_drop=0.1, attn_head_dim=None, down_rate=0, mlp_radio=4, block_cfg=None):  # 默认不进行下采样
+        super().__init__()
+        self.mlp_hidden_dim = dim * mlp_radio
+        self.dr = down_rate
+        self.num_heads = num_heads
+        head_dim = dim // num_heads
+        self.dim = dim
+        if down_rate != 0:
+            self.down_sample = self._make_down_samples_branch(c_in=dim, c_out=dim,
+                                                              down_mutile=int(math.log2(down_rate)))
+        else:
+            self.down_sample = nn.Identity()
+
+        if attn_head_dim is not None:
+            head_dim = attn_head_dim
+        all_head_dim = head_dim * self.num_heads
+
+        self.scale = qk_scale or head_dim ** -0.5
+        self.norm1 = nn.LayerNorm(head_dim)
+        self.mlp = Mlp1(dim, dim * 4, dim)
+
+    def _make_down_samples_branch(self, c_in=32, c_out=32, down_mutile=1):
+        t = []
+        for k in range(down_mutile):
+            t.append(torch.nn.Conv2d(c_in, c_out,
+                                     kernel_size=3, stride=2, padding=1, bias=False))
+            t.append(torch.nn.BatchNorm2d(c_out))
+            t.append(torch.nn.ReLU(inplace=True))
+
+        return nn.Sequential(*t)
+
+    def forward(self, x):  # B,C//n,h,W
+        B, C, H, W = x.shape
+        x_in=x.clone()
+        x_down = self.down_sample(x)
+
+        _, _, nh, nw = x_down.shape
+
+        x = torch.chunk(x_down, self.num_heads, dim=1)  # B,c/n,nh,nw
+        x = torch.cat(x, dim=2)  # B,c/n,Nnh,nw
+        x = x.reshape(B, C // self.num_heads, -1)
+        _, cn, _ = x.shape
+
+        # -----------------------------attention begin--------------------------
+
+        x = x.permute(0, 2, 1).contiguous()  # b NHW C
+
+        x = self.norm1(x)
+        _, N, _ = x.shape
+
+        qkv = x.clone().unsqueeze(1)
+        q, k, v = qkv.clone(), qkv.clone(), qkv.clone()  # make torchscript happy (cannot use tensor as tuple) B  Heads  NHW  C/Heads
+
+        attn = (q @ k.transpose(-2, -1))
+        #
+        attn = attn.softmax(dim=-1)
+
+        x = (attn @ v).transpose(1, 2).reshape(B, N, -1)  # B  Heads  NHW  C/Heads->B  Heads  C/Heads NHW ->B   NHW C
+
+        # _------------------------------------attetion end self.attn(self.norm1(x))--------------
+        # x = self.norm2(x)
+        x = x.permute(0, 2, 1).contiguous()  # B,c,n
+        res = x.reshape(B, C, nh, nw)
+        if self.dr != 0:
+            res = F.interpolate(res, scale_factor=self.dr, mode='bilinear', align_corners=False)
+        res = self.mlp(res, H, W)
+
+        return res
+
 
 
 class WindowMSA(BaseModule):
@@ -590,6 +828,10 @@ class SwinTransformer(BaseBackbone):
             x.item() for x in torch.linspace(0, drop_path_rate, total_depth)
         ]
 
+        self.rmpg = RMPG(dim=128, gp=2, down_sample_rate=4, expend_w=1, gp_list=[2],
+                                          repeat=1,
+                                          block_cfg=None)  # 对于 256x192 feature amp size 16x12 =vitpose
+
         self.stages = nn.ModuleList()
         in_channels = embed_dims
         for i in range(num_layers):
@@ -720,7 +962,10 @@ class SwinTransformer(BaseBackbone):
 
     def forward(self, x):
         x, hw_shape = self.patch_embed(x)
-
+        # print(x.size(),hw_shape)
+        B,WH,C=x.size()
+        x=self.rmpg(x.permute(0,2,1).view(B,C,hw_shape[0],hw_shape[1]))
+        x=x.permute(0,2,3,1).view(B,WH,C)
         if self.use_abs_pos_embed:
             x = x + self.absolute_pos_embed
         x = self.drop_after_pos(x)
@@ -728,12 +973,16 @@ class SwinTransformer(BaseBackbone):
         outs = []
         for i, stage in enumerate(self.stages):
             x, hw_shape, out, out_hw_shape = stage(x, hw_shape)
+
             if i in self.out_indices:
                 norm_layer = getattr(self, f'norm{i}')
                 out = norm_layer(out)
                 out = out.view(-1, *out_hw_shape,
                                self.num_features[i]).permute(0, 3, 1,
                                                              2).contiguous()
+ 
                 outs.append(out)
+                # print(out.size())
+            
 
         return tuple(outs)
