@@ -17,6 +17,7 @@ from .regnet import RegNet
 from .resnest import ResNeSt
 from .resnet import ResNet, ResNetV1d
 from .resnet1 import ResNet1
+from .resnet2 import ResNet2
 from .resnext import ResNeXt
 from .rsn import RSN
 from .scnet import SCNet
@@ -38,5 +39,5 @@ __all__ = [
     'MSPN', 'ResNeSt', 'VGG', 'TCN', 'ViPNAS_ResNet', 'ViPNAS_MobileNetV3',
     'LiteHRNet', 'V2VNet', 'HRFormer', 'PyramidVisionTransformer',
     'PyramidVisionTransformerV2', 'SwinTransformer', 'DSTFormer', 'CSPDarknet',
-    'CSPNeXt',ResNet1
+    'CSPNeXt','ResNet1','ResNet2'
 ]

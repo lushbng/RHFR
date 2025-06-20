@@ -29,6 +29,14 @@
 | ViTPose+RMPG<sub>G=[4,2]             |    256x192 | 114.0M   |   ViTPose-B| 0.759 |[config](RMPG_vitpose_based/configs/body/2d_kpt_sview_rgb_img/topdown_heatmap/coco/ViTPose_base_coco_256x192.py)|[log](https://drive.google.com/file/d/1dCwtxzWweEnymKf2cYirzMuEoCK1Q5nI/view?usp=drive_link)|[weight](https://drive.google.com/file/d/1VyDugaM_Ts0dzAVoY3ZKcReV9SBnZjG0/view?usp=drive_link)
 | ViTPose+RMPG<sub>G=[2,2,2]             |    256x192 | 121.8M   |   ViTPose-B| 0.760 |[config](RMPG_vitpose_based/configs/body/2d_kpt_sview_rgb_img/topdown_heatmap/coco/ViTPose_base_coco_256x192.py)|[log](https://drive.google.com/file/d/1vywCUOLcQeY-N4psMwrv97SrW_dJTrZO/view?usp=drive_link)|[weight](https://drive.google.com/file/d/1zub-sONsABkSV_G3jTiu0PBuJ3amgphs/view?usp=drive_link)
 
+## Repeatablity experiments of RMPG on COCO val2017 with detector having human AP of 56.4 on COCO val2017 dataset
+| Method            | Repeats| #Params | Backbone |    AP |config|log|weight|
+|--------------------|------------|---------|--------|-------|----|----|-------|
+| SimBa.+RMPG<sub>G=[2,2]     |  X1| 3.1M   |   ResNet-50 | 0.7246  |[config](RMPG_mmpose_based/configs/body_2d_keypoint/topdown_heatmap/coco/td-hm_res50_8xb64-210e_coco-256x192.py)|[log](https://drive.google.com/file/d/1MB_xKSj3cfeqqgqNnBThH-TUw0Lj3B5n/view?usp=drive_link)|[weight](https://drive.google.com/file/d/1EE320Ea5a9Yi3Ywpur1KPgElGSZ0vPnJ/view?usp=drive_link)
+| SimBa.+RMPG<sub>G=[2,2]     |  X2| 4.8M   |   ResNet-50 | 0.7249  |[config](RMPG_mmpose_based/configs/body_2d_keypoint/topdown_heatmap/coco/td-hm_res50_8xb64-210e_coco-256x192_r.py)|[log](https://drive.google.com/file/d/1-bIJaCDZ52DvwUJ_zxfKUWKssLWSW42R/view?usp=drive_link)|[weight](https://drive.google.com/file/d/1HshOjbTGiK2dALWoYFU9rk-L4Y6OayNy/view?usp=drive_link)
+| SimBa.+RMPG<sub>G=[2,2]     |  X3| 7.2M   |   ResNet-50 | 0.7266  |[config](RMPG_mmpose_based/configs/body_2d_keypoint/topdown_heatmap/coco/td-hm_res50_8xb64-210e_coco-256x192_r.py)|[log](https://drive.google.com/file/d/1BnJy2GcjoUqjDiHWAOMkFs-MVu3E2Nez/view?usp=drive_link)|[weight](https://drive.google.com/file/d/1aSLA3UZTz1aogKctoq8IUotlCVbHhqOH/view?usp=drive_link)
+| SimBa.+RMPG<sub>G=[2,2]     |  X4| 9.6M   |   ResNet-50 | 0.7291  |[config](RMPG_mmpose_based/configs/body_2d_keypoint/topdown_heatmap/coco/td-hm_res50_8xb64-210e_coco-256x192_r.py)|[log](https://drive.google.com/file/d/1mEYvnM2wlw71Icep_zCQss65hnk3dPAA/view?usp=drive_link)|[weight](https://drive.google.com/file/d/1I2nbjsBLCac_LDNRjt9ZS-twgBvAnbC9/view?usp=drive_link)
+
 
 # Quick start
 For installation and environment setup, Please refer to mmpose (https://github.com/open-mmlab/mmpose) and vitpose (https://github.com/ViTAE-Transformer/ViTPose)
