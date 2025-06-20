@@ -5,6 +5,7 @@ from .csp_darknet import CSPDarknet
 from .cspnext import CSPNeXt
 from .dstformer import DSTFormer
 from .hourglass import HourglassNet
+from .hourglass1 import HourglassNet1
 from .hourglass_ae import HourglassAENet
 from .hrformer import HRFormer
 from .hrnet import HRNet
@@ -18,6 +19,7 @@ from .resnest import ResNeSt
 from .resnet import ResNet, ResNetV1d
 from .resnet1 import ResNet1
 from .resnet2 import ResNet2
+from .resnet3 import ResNet3
 from .resnext import ResNeXt
 from .rsn import RSN
 from .scnet import SCNet
@@ -39,5 +41,5 @@ __all__ = [
     'MSPN', 'ResNeSt', 'VGG', 'TCN', 'ViPNAS_ResNet', 'ViPNAS_MobileNetV3',
     'LiteHRNet', 'V2VNet', 'HRFormer', 'PyramidVisionTransformer',
     'PyramidVisionTransformerV2', 'SwinTransformer', 'DSTFormer', 'CSPDarknet',
-    'CSPNeXt','ResNet1','ResNet2'
+    'CSPNeXt','ResNet1','ResNet2','ResNet3','HourglassNet1'
 ]
