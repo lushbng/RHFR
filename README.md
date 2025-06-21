@@ -1,8 +1,10 @@
 # Refinement Module based on Parse Graph of Feature Map for Human Pose Estimation (RMPG)
 
-![Illustrating the overview of the proposed RMPG](figs/feature_parse.jpg) 
+<p align="center">
+  <img src="figs/feature_parse.jpg" alt="Overview" width="43%" style="margin-right:30px;" />
+  <img src="figs/method.jpg" alt="Design" width="40%" />
+</p>
 
-![Illustrating the specific design of the proposed RMPG](figs/method.jpg)
 # Main Results
 ## Results on COCO val2017 with detector having human AP of 56.4 on COCO val2017 dataset
 | Method            | Input size | #Params | Backbone |    AP |config|log|weight|
