@@ -1,7 +1,7 @@
 # Refinement Module based on Parse Graph of Feature Map for Human Pose Estimation (RMPG)
 
 <p align="center">
-  <img src="figs/feature_parse.jpg" alt="Overview" width="43%" style="margin-right:30px;" />
+  <img src="figs/feature_parse.jpg" alt="Overview" width="43%" style="margin-right:60px;" />
   <img src="figs/method.jpg" alt="Design" width="40%" />
 </p>
 
