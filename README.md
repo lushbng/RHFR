@@ -84,13 +84,10 @@ nohup ./sh/test.sh>out.log 2>&1 &
 # Citation
 If you use our code or models in your research, please cite with:
 ```
-@misc{RMPG,
-      title={Refinement Module based on Parse Graph of Feature Map for Human Pose Estimation}, 
-      author={Shibang Liu and Xuemei Xie and Guangming Shi},
-      year={2025},
-      eprint={2501.11069},
-      archivePrefix={arXiv},
-      primaryClass={cs.CV},
-      url={https://arxiv.org/abs/2501.11069}, 
+@article{liu2025refinement,
+  title={Refinement Module based on Parse Graph of Feature Map for Human Pose Estimation},
+  author={Liu, Shibang and Xie, Xuemei and Shi, Guangming},
+  journal={arXiv preprint arXiv:2501.11069},
+  year={2025}
 }
 ```  
