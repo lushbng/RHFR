@@ -449,15 +449,6 @@ class ViT(BaseBackbone):
             trunc_normal_(self.pos_embed, std=.02)
 
         self._freeze_stages()
-
-        # my_repeat = 1
-        # ew = 1
-        # dr1 = 4
-        # dr2 = 0
-        # dr3 = 0
-        # dr4 = 0
-
-     
         self.par1 = my_parse(dim=embed_dim, gp=gp, down_sample_rate=dr1, expend_w=ew, gp_list=gp_list,
                                           repeat=my_repeat)  
 

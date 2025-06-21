@@ -8,15 +8,15 @@ import torch
 import torch.nn.functional as F
 
 
-class RMPGBlock(nn.Module):  # 仅对于一个特征图，只有纵向一次拓展，没有横向
+class RMPGBlock(nn.Module):  
     def __init__(
             self, dim, gp=2, down_sample_rate=0, expend_w=2, gp_list=[2, 2], repeat=1,
-            block_cfg=None):  # 这个gp是初始的,gp_list从第一次宽度拓展开始.如果ew=0,gl=[]则和基本block一样
+            block_cfg=None):  
         super().__init__()
         self.repeat=repeat
         self.per_and_com_list = nn.ModuleList([par_and_com(dim=dim, gp=gp, down_sample_rate=down_sample_rate,
                                                            expend_w=expend_w, gp_list=gp_list, block_cfg=block_cfg,repeat=repeat) for
-                                               i in range(repeat)])  # 有残差
+                                               i in range(repeat)])  
         if repeat<=1:
             self.Mlp = nn.ModuleList([Mlp_C(dim, dim * 4, dim) for j in range(repeat)])
         else:
@@ -37,30 +37,20 @@ class RMPGBlock(nn.Module):  # 仅对于一个特征图，只有纵向一次拓�
                 x = x + self.dropout(self.per_and_com_list[i](x.permute(0,2,1).view(batch_size, channels, height, width)).view(batch_size,channels,-1).permute(0,2,1))
                 x = x + self.dropout(self.Mlp[i](self.ln1[i](x)))
                 x=x.permute(0,2,1).view(batch_size, channels, height, width)
-            # residual = x.clone()
-            # x=self.conv_list[i](x)
-            # x=self.relu(x+residual)
         return x
 
 
-class par_and_com(nn.Module):  # 仅对于一个特征图，只有纵向一次拓展，没有横向
+class par_and_com(nn.Module): 
     def __init__(
             self, dim, gp=2, down_sample_rate=0, expend_w=2, gp_list=[2, 2],
-            block_cfg=None,repeat=1):  # 这个gp是初始的,gp_list从第一次宽度拓展开始.如果ew=0,gl=[]则和基本block一样
+            block_cfg=None,repeat=1):  
         super().__init__()
-        '''
-        gp 分裂个数
-        dim 特征通道数 c_gp=dim//gp
-        '''
-
-        # 分裂
-        self.gp = gp  # 分组数量
-        self.dim = dim  # 整个特征图的通道
-        self.primi_dim = self.dim // self.gp  # 分成基元后每个基元的通道
-        # 全局注意力
+        self.gp = gp 
+        self.dim = dim  
+        self.primi_dim = self.dim // self.gp 
         self.all_att = Attention(dim=self.dim,
                                  down_rate=down_sample_rate, num_heads=self.gp,
-                                 block_cfg=block_cfg,repeat=repeat)  # 有残差 如果计算量大可以先下采样,down_sample_rate下采样倍数
+                                 block_cfg=block_cfg,repeat=repeat)  
 
         if expend_w <= 0:
             self.block = nn.ModuleList([nn.Identity() for i in range(gp)])
@@ -80,7 +70,7 @@ class par_and_com(nn.Module):  # 仅对于一个特征图，只有纵向一次�
             t = self.block[i](t.clone())
             out_list.append(t.clone())
         x_in = torch.cat(out_list, dim=1)  # B,N,H,W
-        res = self.all_att(x_in)  # 上下文关系，全局注意力
+        res = self.all_att(x_in)  
 
         return res
 
@@ -179,7 +169,7 @@ class Mlp_C(nn.Module):
 class Attention(nn.Module):
     def __init__(
             self, dim, num_heads=1, qkv_bias=True, qk_scale=None,
-            proj_drop=0.1, attn_head_dim=None, down_rate=0, mlp_radio=4, block_cfg=None,repeat=1):  # 默认不进行下采样
+            proj_drop=0.1, attn_head_dim=None, down_rate=0, mlp_radio=4, block_cfg=None,repeat=1):  
         super().__init__()
         self.repeat=repeat
         self.mlp_hidden_dim = dim * mlp_radio
@@ -238,10 +228,7 @@ class Attention(nn.Module):
         _, N, _ = x.shape
 
         qkv = x.clone().unsqueeze(1)
-        q, k, v = qkv.clone(), qkv.clone(), qkv.clone()  # make torchscript happy (cannot use tensor as tuple) B  Heads  NHW  C/Heads
-
-        # attn = self.multa_att(qkv,qkv,qkv)#b,N,c
-        # q = q * self.scale  # B  Heads  NHW  C/Heads
+        q, k, v = qkv.clone(), qkv.clone(), qkv.clone() 
         attn = (q @ k.transpose(-2, -1))
         #
         attn = attn.softmax(dim=-1)
@@ -249,13 +236,10 @@ class Attention(nn.Module):
 
         x = (attn @ v).transpose(1, 2).reshape(B, N, -1)  # B  Heads  NHW  C/Heads->B  Heads  C/Heads NHW ->B   NHW C
         # _------------------------------------attetion end self.attn(self.norm1(x))--------------
-        # 上采样
-        # x = self.norm2(x)
         x = x.permute(0, 2, 1).contiguous()  # B,c,n
         res = x.reshape(B, C, nh, nw)
         if self.dr != 0:
             res = F.interpolate(res, scale_factor=self.dr, mode='bilinear', align_corners=False)
-        # print(self.repeat)
         if self.repeat<=1:
             res = self.mlp(res, H, W)  
         else:
@@ -263,14 +247,14 @@ class Attention(nn.Module):
         return res
 
 
-class RMPGBlock_spi(nn.Module):  # 仅对于一个特征图，只有纵向一次拓展，没有横向
+class RMPGBlock_spi(nn.Module):  
     def __init__(
             self, dim, gp=2, down_sample_rate=0, expend_w=2, gp_list=[2, 2], repeat=1,
-            block_cfg=None,num_heads=8,norm=False):  # 这个gp是初始的,gp_list从第一次宽度拓展开始.如果ew=0,gl=[]则和基本block一样
+            block_cfg=None,num_heads=8,norm=False): 
         super().__init__()
         self.par_and_com_spi = nn.ModuleList([par_and_com_spi(dim=dim, gp=gp, down_sample_rate=down_sample_rate,
                                                            expend_w=expend_w, gp_list=gp_list, block_cfg=block_cfg,num_heads=num_heads) for
-                                               i in range(repeat)])  # 有残差
+                                               i in range(repeat)])  
 
         self.Mlp = nn.ModuleList([Mlp_spi(dim, dim * 4, dim) for j in range(repeat)])
         self.repeat=repeat
@@ -306,24 +290,16 @@ class RMPGBlock_spi(nn.Module):  # 仅对于一个特征图，只有纵向一次
         return x
 
 
-class par_and_com_spi(nn.Module):  # 仅对于一个特征图，只有纵向一次拓展，没有横向
+class par_and_com_spi(nn.Module): 
     def __init__(
             self, dim, gp=2, down_sample_rate=0, expend_w=2, gp_list=[2, 2],
-            block_cfg=None,num_heads=8):  # 这个gp是初始的,gp_list从第一次宽度拓展开始.如果ew=0,gl=[]则和基本block一样
+            block_cfg=None,num_heads=8):  
         super().__init__()
-        '''
-        gp 分裂个数
-        dim 特征通道数 c_gp=dim//gp
-        '''
 
-        # 分裂
-        self.gp = gp  # 分组数量
-        self.dim = dim  # 整个特征图的通道
-        self.primi_dim = self.dim // self.gp  # 分成基元后每个基元的通道
-
-
-        # 全局注意力
-        self.all_att = Attention_spi(dim=self.dim,num_heads=num_heads,qkv_bias=True)  # 有残差 如果计算量大可以先下采样,down_sample_rate下采样倍数
+        self.gp = gp 
+        self.dim = dim 
+        self.primi_dim = self.dim // self.gp  #
+        self.all_att = Attention_spi(dim=self.dim,num_heads=num_heads,qkv_bias=True)  
 
         self.norm=nn.LayerNorm(dim)
 
@@ -346,7 +322,7 @@ class par_and_com_spi(nn.Module):  # 仅对于一个特征图，只有纵向一�
             t = self.block[i](t.clone())
             out_list.append(t.clone())
         x_in = torch.cat(out_list, dim=1)  # B,T,C
-        res = self.all_att(self.norm(x_in))  # 上下文关系，全局注意力
+        res = self.all_att(self.norm(x_in))  
 
         return res
 
@@ -395,7 +371,7 @@ class Attention_spi(nn.Module):
         B, N, C = x.shape
         qkv = self.qkv(x)
         qkv = qkv.reshape(B, N, 3, self.num_heads, -1).permute(2, 0, 3, 1, 4)
-        q, k, v = qkv[0], qkv[1], qkv[2]   # make torchscript happy (cannot use tensor as tuple)
+        q, k, v = qkv[0], qkv[1], qkv[2]  
 
         q = q * self.scale
         attn = (q @ k.transpose(-2, -1))

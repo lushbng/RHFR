@@ -12,14 +12,14 @@ from .resnet import BasicBlock, ResLayer
 import math
 import torch
 import torch.nn.functional as F
-class my_parse(nn.Module):  # 仅对于一个特征图，只有纵向一次拓展，没有横向
+class my_parse(nn.Module): 
     def __init__(
             self, dim, gp=2, down_sample_rate=0, expend_w=2, gp_list=[2, 2], repeat=1,
-            block_cfg=None):  # 这个gp是初始的,gp_list从第一次宽度拓展开始.如果ew=0,gl=[]则和基本block一样
+            block_cfg=None):
         super().__init__()
         self.per_and_com_list = nn.ModuleList([par_and_com(dim=dim, gp=gp, down_sample_rate=down_sample_rate,
                                                            expend_w=expend_w, gp_list=gp_list, block_cfg=block_cfg) for
-                                               i in range(repeat)])  # 有残差
+                                               i in range(repeat)])  
 
         self.Mlp = nn.ModuleList([Mlp(dim, dim * 4, dim) for j in range(repeat)])
 
@@ -31,27 +31,16 @@ class my_parse(nn.Module):  # 仅对于一个特征图，只有纵向一次拓�
         return x
 
 
-class par_and_com(nn.Module):  # 仅对于一个特征图，只有纵向一次拓展，没有横向
+class par_and_com(nn.Module):  
     def __init__(
             self, dim, gp=2, down_sample_rate=0, expend_w=2, gp_list=[2, 2],
-            block_cfg=None):  # 这个gp是初始的,gp_list从第一次宽度拓展开始.如果ew=0,gl=[]则和基本block一样
+            block_cfg=None):  #
         super().__init__()
-        '''
-        gp 分裂个数
-        dim 特征通道数 c_gp=dim//gp
-        '''
-
-        # 分裂
-        self.gp = gp  # 分组数量
-        self.dim = dim  # 整个特征图的通道
-        self.primi_dim = self.dim // self.gp  # 分成基元后每个基元的通道
-
-
-        # 全局注意力
-        self.all_att = Attention(dim=self.dim,num_heads=8,qkv_bias=True)  # 有残差 如果计算量大可以先下采样,down_sample_rate下采样倍数
-
+        self.gp = gp  
+        self.dim = dim 
+        self.primi_dim = self.dim // self.gp 
+        self.all_att = Attention(dim=self.dim,num_heads=8,qkv_bias=True) 
         self.norm=nn.LayerNorm(dim)
-
         if expend_w <= 0:
             self.block = nn.ModuleList([nn.Identity() for i in range(gp)])
         else:
@@ -71,7 +60,7 @@ class par_and_com(nn.Module):  # 仅对于一个特征图，只有纵向一次�
             t = self.block[i](t.clone())
             out_list.append(t.clone())
         x_in = torch.cat(out_list, dim=1)  # B,N,H,W
-        res = self.all_att(self.norm(x_in))  # 上下文关系，全局注意力
+        res = self.all_att(self.norm(x_in)) 
 
         return res
 
@@ -308,15 +297,11 @@ class HourglassNet1(BaseBackbone):
         ])
 
         self.relu = nn.ReLU(inplace=True)
-
         my_repeat = 1
         ew = 1
-
-        
-
         self.par1 = nn.ModuleList([my_parse(dim=256, gp=2, down_sample_rate=-1, expend_w=ew, gp_list=[2],
                                           repeat=my_repeat,
-                                          block_cfg=None) ]) # 对于 256x192 feature amp size 16x12 =vitpose
+                                          block_cfg=None) ]) 
         self.down_s = nn.Sequential(     torch.nn.Conv2d(256, 256, kernel_size=3, stride=2, padding=1, bias=False),torch.nn.BatchNorm2d(256),torch.nn.ReLU(inplace=True))
 
 

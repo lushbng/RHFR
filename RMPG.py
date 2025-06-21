@@ -1,6 +1,6 @@
 import torch.nn as nn
 import torch
-class Parse(nn.Module):  
+class RMPG(nn.Module):  
     def __init__(
             self, dim, gp=2, down_sample_rate=0, expend_w=2, gp_list=[2, 2], repeat=1,
             block_cfg=None): 
@@ -10,7 +10,7 @@ class Parse(nn.Module):
         The parameter `expend_w` controls the depth of the tree.
         The parameter `gp_list` specifies the number of nodes at each depth level.
         """
-        self.per_and_com_list = nn.ModuleList([par_and_com(dim=dim, gp=gp, down_sample_rate=down_sample_rate,
+        self.per_and_com_list = nn.ModuleList([Deco_and_Comp(dim=dim, gp=gp, down_sample_rate=down_sample_rate,
                                                            expend_w=expend_w, gp_list=gp_list, block_cfg=block_cfg) for
                                                i in range(repeat)])  
         self.Mlp = nn.ModuleList([Mlp(dim, dim * 4, dim) for j in range(repeat)])
@@ -202,5 +202,5 @@ class Attention(nn.Module):
         return res
 if __name__ == "__main__":
     tensor = torch.randn(B, C, H, W)
-    Parse_example=Parse(dim=C,down_sample_rate=4,expend_w=1,gp_list=2,gp=2)#gp=[2,2]
+    Parse_example=RMPG(dim=C,down_sample_rate=4,expend_w=1,gp_list=2,gp=2)#gp=[2,2]
     res=Parse_example(tensor)

@@ -30,31 +30,23 @@ class Mlp(nn.Module):
         x = self.drop(x)
         return x
 
-class RMPG(nn.Module):  # 仅对于一个特征图，只有纵向一次拓展，没有横向
+class RMPG(nn.Module):  
     def __init__(
             self, dim, gp=2, down_sample_rate=0, expend_w=2, gp_list=[2, 2], repeat=1,
-            block_cfg=None):  # 这个gp是初始的,gp_list从第一次宽度拓展开始.如果ew=0,gl=[]则和基本block一样
+            block_cfg=None): 
         super().__init__()
         self.per_and_com_list = nn.ModuleList([par_and_com(dim=dim, gp=gp, down_sample_rate=down_sample_rate,
                                                            expend_w=expend_w, gp_list=gp_list, block_cfg=block_cfg) for
-                                               i in range(repeat)])  # 有残差
+                                               i in range(repeat)])  
         self.Mlp = nn.ModuleList([Mlp(dim, dim * 4, dim) for j in range(repeat)])
-        # self.br=nn.ModuleList([nn.Sequential(nn.BatchNorm2d(dim),nn.ReLU(inplace=True)) for k in range(repeat)])
         self.repeat=repeat
         self.dropout=nn.Dropout(0.1)
-        # self.w = nn.ParameterList([nn.Parameter(torch.tensor(-0.7))  for _ in range(repeat)])# 初始化为0.5
         self.ln=nn.ModuleList([nn.LayerNorm(dim) for _ in range(repeat)])
         self.ln1=nn.ModuleList([nn.LayerNorm(dim) for _ in range(repeat)])
 
     def forward(self, x):
-      # 保存初始输入作为参考
-        shortcut = x.clone()
-        
-        # 提前获取特征图尺寸
-        batch_size, channels, height, width = x.size()
-        
+        batch_size, channels, height, width = x.size()     
         for i, op in enumerate(self.per_and_com_list):
-            # 应用当前操作并与当前特征图相加
             x=x.view(batch_size,channels,-1).permute(0,2,1)
             x=self.ln[i](x)
             x = x + self.dropout(op(x.permute(0,2,1).view(batch_size, channels, height, width)).view(batch_size,channels,-1).permute(0,2,1))
@@ -63,25 +55,19 @@ class RMPG(nn.Module):  # 仅对于一个特征图，只有纵向一次拓展，
         return x
 
 
-class par_and_com(nn.Module):  # 仅对于一个特征图，只有纵向一次拓展，没有横向
+class par_and_com(nn.Module):  
     def __init__(
             self, dim, gp=2, down_sample_rate=0, expend_w=2, gp_list=[2, 2],
-            block_cfg=None):  # 这个gp是初始的,gp_list从第一次宽度拓展开始.如果ew=0,gl=[]则和基本block一样
+            block_cfg=None): 
         super().__init__()
-        '''
-        gp 分裂个数
-        dim 特征通道数 c_gp=dim//gp
-        '''
-
-        # 分裂
-        self.gp = gp  # 分组数量
-        self.dim = dim  # 整个特征图的通道
-        self.primi_dim = self.dim // self.gp  # 分成基元后每个基元的通道
+        self.gp = gp 
+        self.dim = dim
+        self.primi_dim = self.dim // self.gp 
 
 
         self.all_att = Attention_R(dim=self.dim,
                                  down_rate=down_sample_rate, num_heads=self.gp,
-                                 block_cfg=block_cfg)  # 有残差 如果计算量大可以先下采样,down_sample_rate下采样倍数
+                                 block_cfg=block_cfg) 
 
         if expend_w <= 0:
             self.block = nn.ModuleList([nn.Identity() for i in range(gp)])
@@ -89,11 +75,6 @@ class par_and_com(nn.Module):  # 仅对于一个特征图，只有纵向一次�
             self.block = nn.ModuleList([par_and_com(dim=self.primi_dim, gp=gp_list[expend_w - 1], expend_w=expend_w - 1,
                                                     gp_list=gp_list, down_sample_rate=down_sample_rate,
                                                     block_cfg=block_cfg) for i in range(gp)])
-
-        # 指导
-        # self.guide_att=guide_att(dim=self.dim)
-
-
     def forward(self, x):  #
         B, N, H, W = x.shape
         out_list = []
@@ -101,7 +82,6 @@ class par_and_com(nn.Module):  # 仅对于一个特征图，只有纵向一次�
 
         for i in range(self.gp):
             t = pre_list[i].clone()
-            # t = self.stage[i]([t])[0]
             t = self.block[i](t.clone())
             out_list.append(t.clone())
         x_in = torch.cat(out_list, dim=1)  # B,N,H,W
@@ -138,8 +118,6 @@ class Mlp_R(nn.Module):
 
         self.act3 = nn.ReLU(inplace=True)
         self.norm3 = nn.BatchNorm2d(out_features)
-        # self.drop = nn.Dropout(drop, inplace=True)
-
     def forward(self, x, H, W):
         if len(x.shape) == 3:
             B, N, C = x.shape
@@ -188,8 +166,7 @@ class Mlp_R(nn.Module):
 class Attention_R(nn.Module):
     def __init__(
             self, dim, num_heads=1, qkv_bias=True, qk_scale=None,
-            proj_drop=0.1, attn_head_dim=None, down_rate=0, mlp_radio=4, block_cfg=None):  # 默认不进行下采样
-        super().__init__()
+            proj_drop=0.1, attn_head_dim=None, down_rate=0, mlp_radio=4, block_cfg=None):  
         self.mlp_hidden_dim = dim * mlp_radio
         self.dr = down_rate
         self.num_heads = num_heads
@@ -232,33 +209,21 @@ class Attention_R(nn.Module):
         _, cn, _ = x.shape
 
         # -----------------------------attention begin--------------------------
-
-        # print(nH_s,W_s)
         x = x.permute(0, 2, 1).contiguous()  # b NHW C
-
         x = self.norm1(x)
         _, N, _ = x.shape
-
         qkv = x.clone().unsqueeze(1)
-        q, k, v = qkv.clone(), qkv.clone(), qkv.clone()  # make torchscript happy (cannot use tensor as tuple) B  Heads  NHW  C/Heads
-
-
+        q, k, v = qkv.clone(), qkv.clone(), qkv.clone()  
         attn = (q @ k.transpose(-2, -1))
-        #
         attn = attn.softmax(dim=-1)
-
         x = (attn @ v).transpose(1, 2).reshape(B, N, -1)  # B  Heads  NHW  C/Heads->B  Heads  C/Heads NHW ->B   NHW C
 
         # _------------------------------------attetion end self.attn(self.norm1(x))--------------
-        # x = self.norm2(x)
-
         x = x.permute(0, 2, 1).contiguous()  # B,c,n
         res = x.reshape(B, C, nh, nw)
         if self.dr != 0:
             res = F.interpolate(res, scale_factor=self.dr, mode='bilinear', align_corners=False)
         res = self.linear(res.view(B,C,-1).permute(0,2,1))
-        # res = self.MLP(res,H,W)
-
         return res.permute(0,2,1).view(B,C,H,W)
 
 
@@ -834,17 +799,12 @@ class ResNet2(BaseBackbone):
         self._freeze_stages()
 
         self.feat_dim = res_layer[-1].out_channels
-
         my_repeat = 2
         ew = 1
         dr1 = 4
-
-        
-
         self.RMPG = RMPG(dim=256, gp=2, down_sample_rate=dr1, expend_w=ew, gp_list=[2],
                                           repeat=my_repeat,
                                           block_cfg=None)  
-
     def make_res_layer(self, **kwargs):
         """Make a ResLayer."""
         return ResLayer(**kwargs)
@@ -966,7 +926,7 @@ class ResNet2(BaseBackbone):
 
 
 @MODELS.register_module()
-class ResNetV1d(ResNet):
+class ResNetV1d(ResNet2):
     r"""ResNetV1d variant described in `Bag of Tricks
     <https://arxiv.org/pdf/1812.01187.pdf>`__.
 

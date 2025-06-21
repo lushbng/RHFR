@@ -36,19 +36,13 @@ class par_and_com(nn.Module):
             self, dim, gp=2, down_sample_rate=0, expend_w=2, gp_list=[2, 2],
             block_cfg=None):  
         super().__init__()
-        '''
-        gp 分裂个数
-        dim 特征通道数 c_gp=dim//gp
-        '''
-
-        # 分裂
-        self.gp = gp  # 分组数量
-        self.dim = dim  # 整个特征图的通道
-        self.primi_dim = self.dim // self.gp  # 分成基元后每个基元的通道
+        self.gp = gp 
+        self.dim = dim  
+        self.primi_dim = self.dim // self.gp 
 
 
         # 全局注意力
-        self.all_att = Attention(dim=self.dim,num_heads=8,qkv_bias=True)  # 有残差 如果计算量大可以先下采样,down_sample_rate下采样倍数
+        self.all_att = Attention(dim=self.dim,num_heads=8,qkv_bias=True) 
 
         self.norm=nn.LayerNorm(dim)
 
@@ -71,7 +65,7 @@ class par_and_com(nn.Module):
             t = self.block[i](t.clone())
             out_list.append(t.clone())
         x_in = torch.cat(out_list, dim=1)  # B,N,H,W
-        res = self.all_att(self.norm(x_in))  # 上下文关系，全局注意力
+        res = self.all_att(self.norm(x_in)) 
 
         return res
 
@@ -192,7 +186,7 @@ class Attention(nn.Module):
         B, N, C = x.shape
         qkv = self.qkv(x)
         qkv = qkv.reshape(B, N, 3, self.num_heads, -1).permute(2, 0, 3, 1, 4)
-        q, k, v = qkv[0], qkv[1], qkv[2]   # make torchscript happy (cannot use tensor as tuple)
+        q, k, v = qkv[0], qkv[1], qkv[2]  
 
         q = q * self.scale
         attn = (q @ k.transpose(-2, -1))
@@ -781,26 +775,10 @@ class ResNet3(BaseBackbone):
 
         my_repeat = 1
         ew = 1
-        # dr1 = 4
-        # dr2 = 4
-        # dr3 = 2
-        # dr4 = 0
-        
-
         self.par1 = my_parse(dim=256, gp=2, down_sample_rate=-1, expend_w=ew, gp_list=[2],
                                           repeat=my_repeat,
-                                          block_cfg=None)  # 对于 256x192 feature amp size 16x12 =vitpose
+                                          block_cfg=None) 
         self.down_s = nn.Sequential(     torch.nn.Conv2d(256, 256, kernel_size=3, stride=2, padding=1, bias=False),torch.nn.BatchNorm2d(256),torch.nn.ReLU(inplace=True))
-        # self.par2 = my_parse(dim=512, gp=2, down_sample_rate=dr2, expend_w=ew, gp_list=[2],
-        #                                     repeat=my_repeat, block_cfg=None)
-
-        # self.par3 = my_parse(dim=1024, gp=2, down_sample_rate=dr3, expend_w=ew, gp_list=[2],
-        #                                     repeat=my_repeat, block_cfg=None)
-        # self.par4 = my_parse(dim=2048, gp=2, down_sample_rate=dr4, expend_w=ew, gp_list=[2],
-        #                                     repeat=my_repeat, block_cfg=None)
-        # self.my_parses = nn.ModuleList([self.par1, self.par2, self.par3, self.par4])
-
-
     def make_res_layer(self, **kwargs):
         """Make a ResLayer."""
         return ResLayer(**kwargs)
@@ -928,7 +906,7 @@ class ResNet3(BaseBackbone):
 
 
 @MODELS.register_module()
-class ResNetV1d(ResNet):
+class ResNetV1d(ResNet3):
     r"""ResNetV1d variant described in `Bag of Tricks
     <https://arxiv.org/pdf/1812.01187.pdf>`__.
 

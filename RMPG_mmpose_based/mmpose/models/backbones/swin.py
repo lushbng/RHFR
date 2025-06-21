@@ -37,48 +37,12 @@ class RMPG(nn.Module):
             _, _, h, w = x.shape
             x = x+ self.Mlp[i](x.clone(), h, w)
         return x
-
-    def _make_stage(self, layer_config, num_inchannels, multi_scale_output=True):
-        num_modules = layer_config['NUM_MODULES']
-        num_branches = layer_config['NUM_BRANCHES']
-        num_blocks = layer_config['NUM_BLOCKS']
-        num_channels = layer_config['NUM_CHANNELS']
-        block = blocks_dict[layer_config['BLOCK']]
-        fuse_method = layer_config['FUSE_METHOD']
-
-        modules = []
-        for i in range(num_modules):
-            # multi_scale_output is only used last module
-            if not multi_scale_output and i == num_modules - 1:
-                reset_multi_scale_output = False
-            else:
-                reset_multi_scale_output = True
-
-            modules.append(
-                HighResolutionModule(
-                    num_branches,
-                    block,
-                    num_blocks,
-                    num_inchannels,
-                    num_channels,
-                    fuse_method,
-                    reset_multi_scale_output
-                )
-            )
-            num_inchannels = modules[-1].get_num_inchannels()
-
-        return nn.Sequential(*modules), num_inchannels
-
-
+    
 class par_and_com(nn.Module): 
     def __init__(
             self, dim, gp=2, down_sample_rate=0, expend_w=2, gp_list=[2, 2],
             block_cfg=None):  
         super().__init__()
-        '''
-        gp 分裂个数
-        dim 特征通道数 c_gp=dim//gp
-        '''
         self.gp = gp 
         self.dim = dim  
         self.primi_dim = self.dim // self.gp  
@@ -104,7 +68,7 @@ class par_and_com(nn.Module):
             t = self.block[i](t.clone())
             out_list.append(t.clone())
         x_in = torch.cat(out_list, dim=1)  # B,N,H,W
-        res = self.all_att(x_in)  # 上下文关系，全局注意力
+        res = self.all_att(x_in) 
 
         return res
 
@@ -238,7 +202,7 @@ class Attention1(nn.Module):
         _, N, _ = x.shape
 
         qkv = x.clone().unsqueeze(1)
-        q, k, v = qkv.clone(), qkv.clone(), qkv.clone()  # make torchscript happy (cannot use tensor as tuple) B  Heads  NHW  C/Heads
+        q, k, v = qkv.clone(), qkv.clone(), qkv.clone()  
 
         attn = (q @ k.transpose(-2, -1))
         #
@@ -247,7 +211,6 @@ class Attention1(nn.Module):
         x = (attn @ v).transpose(1, 2).reshape(B, N, -1)  # B  Heads  NHW  C/Heads->B  Heads  C/Heads NHW ->B   NHW C
 
         # _------------------------------------attetion end self.attn(self.norm1(x))--------------
-        # x = self.norm2(x)
         x = x.permute(0, 2, 1).contiguous()  # B,c,n
         res = x.reshape(B, C, nh, nw)
         if self.dr != 0:
@@ -830,8 +793,7 @@ class SwinTransformer(BaseBackbone):
 
         self.rmpg = RMPG(dim=128, gp=2, down_sample_rate=4, expend_w=1, gp_list=[2],
                                           repeat=1,
-                                          block_cfg=None)  # 对于 256x192 feature amp size 16x12 =vitpose
-
+                                          block_cfg=None)  
         self.stages = nn.ModuleList()
         in_channels = embed_dims
         for i in range(num_layers):

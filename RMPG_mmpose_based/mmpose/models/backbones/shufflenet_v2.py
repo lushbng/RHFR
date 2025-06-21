@@ -14,24 +14,14 @@ import math
 import torch.nn.functional as F
 
 
-class RMPG(nn.Module):  # 仅对于一个特征图，只有纵向一次拓展，没有横向
+class RMPG(nn.Module): 
     def __init__(
             self, dim, gp=2, down_sample_rate=0, expend_w=2, gp_list=[2, 2], repeat=1,
-            block_cfg=None):  # 这个gp是初始的,gp_list从第一次宽度拓展开始.如果ew=0,gl=[]则和基本block一样
+            block_cfg=None): 
         super().__init__()
         self.per_and_com_list = nn.ModuleList([par_and_com(dim=dim, gp=gp, down_sample_rate=down_sample_rate,
                                                            expend_w=expend_w, gp_list=gp_list, block_cfg=block_cfg) for
-                                               i in range(repeat)])  # 有残差
-
-        # block = blocks_dict[block_cfg['BLOCK']]
-        # block_cfg['NUM_CHANNELS'] = [dim]
-        # num_channels = block_cfg['NUM_CHANNELS']
-        # block_cfg['NUM_BLOCKS'] = [1]
-        # final_channels = [
-        #     num_channels[i] * block.expansion for i in range(len(num_channels))
-        # ]
-        # self.neck = nn.ModuleList([self._make_stage(
-        #     block_cfg, final_channels, multi_scale_output=False)[0] for j in range(repeat)])
+                                               i in range(repeat)]) 
 
         self.Mlp = nn.ModuleList([Mlp_R(dim, dim * 4, dim) for j in range(repeat)])
 
@@ -40,76 +30,19 @@ class RMPG(nn.Module):  # 仅对于一个特征图，只有纵向一次拓展，
             x = x + self.per_and_com_list[i](x.clone())
             _, _, h, w = x.shape
             x = x + self.Mlp[i](x.clone(), h, w)
-            # residual = x.clone()
-            # x=self.conv_list[i](x)
-            # x=self.relu(x+residual)
         return x
 
-    def _make_stage(self, layer_config, num_inchannels, multi_scale_output=True):
-        num_modules = layer_config['NUM_MODULES']
-        num_branches = layer_config['NUM_BRANCHES']
-        num_blocks = layer_config['NUM_BLOCKS']
-        num_channels = layer_config['NUM_CHANNELS']
-        block = blocks_dict[layer_config['BLOCK']]
-        fuse_method = layer_config['FUSE_METHOD']
-
-        modules = []
-        for i in range(num_modules):
-            # multi_scale_output is only used last module
-            if not multi_scale_output and i == num_modules - 1:
-                reset_multi_scale_output = False
-            else:
-                reset_multi_scale_output = True
-
-            modules.append(
-                HighResolutionModule(
-                    num_branches,
-                    block,
-                    num_blocks,
-                    num_inchannels,
-                    num_channels,
-                    fuse_method,
-                    reset_multi_scale_output
-                )
-            )
-            num_inchannels = modules[-1].get_num_inchannels()
-
-        return nn.Sequential(*modules), num_inchannels
-
-
-class par_and_com(nn.Module):  # 仅对于一个特征图，只有纵向一次拓展，没有横向
+class par_and_com(nn.Module): 
     def __init__(
             self, dim, gp=2, down_sample_rate=0, expend_w=2, gp_list=[2, 2],
-            block_cfg=None):  # 这个gp是初始的,gp_list从第一次宽度拓展开始.如果ew=0,gl=[]则和基本block一样
+            block_cfg=None):  
         super().__init__()
-        '''
-        gp 分裂个数
-        dim 特征通道数 c_gp=dim//gp
-        '''
-
-        # 分裂
-        self.gp = gp  # 分组数量
-        self.dim = dim  # 整个特征图的通道
-        self.primi_dim = self.dim // self.gp  # 分成基元后每个基元的通道
-
-        # final
-        # block = blocks_dict[block_cfg['BLOCK']]
-        # block_cfg['NUM_CHANNELS'] = [self.dim]
-        # num_channels = block_cfg['NUM_CHANNELS']
-        # final_channels = [
-        #     num_channels[i] * block.expansion for i in range(len(num_channels))
-        # ]
-        # self.neck, _ = self._make_stage(
-        #     block_cfg, final_channels, multi_scale_output=False)
-
-        # self.down = nn.ModuleList(
-        #     [nn.Sequential(torch.nn.Conv2d(dim, self.primi_dim, kernel_size=3, stride=1, padding=1, bias=False),
-        #                    torch.nn.BatchNorm2d(self.primi_dim),
-        #                    torch.nn.ReLU(inplace=True)) for i in range(gp)])
-        # 全局注意力
+        self.gp = gp 
+        self.dim = dim  
+        self.primi_dim = self.dim // self.gp 
         self.all_att = Attention_R(dim=self.dim,
                                  down_rate=down_sample_rate, num_heads=self.gp,
-                                 block_cfg=block_cfg)  # 有残差 如果计算量大可以先下采样,down_sample_rate下采样倍数
+                                 block_cfg=block_cfg) 
 
         if expend_w <= 0:
             self.block = nn.ModuleList([nn.Identity() for i in range(gp)])
@@ -117,40 +50,6 @@ class par_and_com(nn.Module):  # 仅对于一个特征图，只有纵向一次�
             self.block = nn.ModuleList([par_and_com(dim=self.primi_dim, gp=gp_list[expend_w - 1], expend_w=expend_w - 1,
                                                     gp_list=gp_list, down_sample_rate=down_sample_rate,
                                                     block_cfg=block_cfg) for i in range(gp)])
-
-        # 指导
-        # self.guide_att=guide_att(dim=self.dim)
-
-    def _make_stage(self, layer_config, num_inchannels, multi_scale_output=True):
-        num_modules = layer_config['NUM_MODULES']
-        num_branches = layer_config['NUM_BRANCHES']
-        num_blocks = layer_config['NUM_BLOCKS']
-        num_channels = layer_config['NUM_CHANNELS']
-        block = blocks_dict[layer_config['BLOCK']]
-        fuse_method = layer_config['FUSE_METHOD']
-
-        modules = []
-        for i in range(num_modules):
-            # multi_scale_output is only used last module
-            if not multi_scale_output and i == num_modules - 1:
-                reset_multi_scale_output = False
-            else:
-                reset_multi_scale_output = True
-
-            modules.append(
-                HighResolutionModule(
-                    num_branches,
-                    block,
-                    num_blocks,
-                    num_inchannels,
-                    num_channels,
-                    fuse_method,
-                    reset_multi_scale_output
-                )
-            )
-            num_inchannels = modules[-1].get_num_inchannels()
-
-        return nn.Sequential(*modules), num_inchannels
 
     def forward(self, x):  #
         B, N, H, W = x.shape
@@ -163,7 +62,7 @@ class par_and_com(nn.Module):  # 仅对于一个特征图，只有纵向一次�
             t = self.block[i](t.clone())
             out_list.append(t.clone())
         x_in = torch.cat(out_list, dim=1)  # B,N,H,W
-        res = self.all_att(x_in)  # 上下文关系，全局注意力
+        res = self.all_att(x_in)  
 
         return res
 
@@ -246,19 +145,13 @@ class Mlp_R(nn.Module):
 class Attention_R(nn.Module):
     def __init__(
             self, dim, num_heads=1, qkv_bias=True, qk_scale=None,
-            proj_drop=0.1, attn_head_dim=None, down_rate=0, mlp_radio=4, block_cfg=None):  # 默认不进行下采样
+            proj_drop=0.1, attn_head_dim=None, down_rate=0, mlp_radio=4, block_cfg=None): 
         super().__init__()
         self.mlp_hidden_dim = dim * mlp_radio
         self.dr = down_rate
         self.num_heads = num_heads
         head_dim = dim // num_heads
         self.dim = dim
-        # if down_rate != 0:
-        #     self.down_sample = nn.ModuleList([self._make_down_samples_branch(c_in=head_dim, c_out=head_dim,
-        #                                                                      down_mutile=int(math.log2(down_rate))) for
-        #                                       i in range(num_heads)])
-        # else:
-        #     self.down_sample = nn.ModuleList([nn.Identity() for i in range(num_heads)])
         if down_rate != 0:
             self.down_sample = self._make_down_samples_branch(c_in=dim, c_out=dim,
                                                               down_mutile=int(math.log2(down_rate)))
@@ -271,50 +164,8 @@ class Attention_R(nn.Module):
 
         self.scale = qk_scale or head_dim ** -0.5
 
-        # self.qkv = nn.Linear(dim, all_head_dim * 3, bias=qkv_bias)  # 这个还是有的
         self.norm1 = nn.LayerNorm(head_dim)
-        # block = blocks_dict[block_cfg['BLOCK']]
-        # block_cfg['NUM_CHANNELS'] = [self.dim]
-        # num_channels = block_cfg['NUM_CHANNELS']
-        # block_cfg['NUM_BLOCKS'] = [1]
-        # final_channels = [
-        #     num_channels[i] * block.expansion for i in range(len(num_channels))
-        # ]
-        # self.mlp, _ = self._make_stage(
-        #     block_cfg, final_channels, multi_scale_output=False)
         self.mlp = Mlp_R(dim, dim * 4, dim)
-        # self.multa_att=nn.MultiheadAttention(head_dim,num_heads=1,dropout=0.1,batch_first=True)
-
-    def _make_stage(self, layer_config, num_inchannels, multi_scale_output=True):
-        num_modules = layer_config['NUM_MODULES']
-        num_branches = layer_config['NUM_BRANCHES']
-        num_blocks = layer_config['NUM_BLOCKS']
-        num_channels = layer_config['NUM_CHANNELS']
-        block = blocks_dict[layer_config['BLOCK']]
-        fuse_method = layer_config['FUSE_METHOD']
-
-        modules = []
-        for i in range(num_modules):
-            # multi_scale_output is only used last module
-            if not multi_scale_output and i == num_modules - 1:
-                reset_multi_scale_output = False
-            else:
-                reset_multi_scale_output = True
-
-            modules.append(
-                HighResolutionModule(
-                    num_branches,
-                    block,
-                    num_blocks,
-                    num_inchannels,
-                    num_channels,
-                    fuse_method,
-                    reset_multi_scale_output
-                )
-            )
-            num_inchannels = modules[-1].get_num_inchannels()
-
-        return nn.Sequential(*modules), num_inchannels
 
     def _make_down_samples_branch(self, c_in=32, c_out=32, down_mutile=1):
         t = []
@@ -339,17 +190,13 @@ class Attention_R(nn.Module):
 
         # -----------------------------attention begin--------------------------
 
-        # print(nH_s,W_s)
         x = x.permute(0, 2, 1).contiguous()  # b NHW C
 
         x = self.norm1(x)
         _, N, _ = x.shape
 
         qkv = x.clone().unsqueeze(1)
-        q, k, v = qkv.clone(), qkv.clone(), qkv.clone()  # make torchscript happy (cannot use tensor as tuple) B  Heads  NHW  C/Heads
-
-        # attn = self.multa_att(qkv,qkv,qkv)#b,N,c
-        # q = q * self.scale  # B  Heads  NHW  C/Heads
+        q, k, v = qkv.clone(), qkv.clone(), qkv.clone() 
         attn = (q @ k.transpose(-2, -1))
         #
         attn = attn.softmax(dim=-1)
@@ -358,18 +205,11 @@ class Attention_R(nn.Module):
         x = (attn @ v).transpose(1, 2).reshape(B, N, -1)  # B  Heads  NHW  C/Heads->B  Heads  C/Heads NHW ->B   NHW C
 
         # _------------------------------------attetion end self.attn(self.norm1(x))--------------
-        # 上采样
-        # x = self.norm2(x)
         x = x.permute(0, 2, 1).contiguous()  # B,c,n
         res = x.reshape(B, C, nh, nw)
         if self.dr != 0:
             res = F.interpolate(res, scale_factor=self.dr, mode='bilinear', align_corners=False)
-
-        # x = x_in.clone() + x  # x = x + self.drop_path(self.attn(self.norm1(x), H, W))
-        res = self.mlp(res, H, W)  # x = x + self.drop_path(self.mlp(self.norm2(x), H, W))
-        # x shape is (B_s,N,nH_sxW_s)
-        # reshape
-
+        res = self.mlp(res, H, W) 
         return res
 
 
@@ -664,16 +504,9 @@ class ShuffleNetV2(BaseBackbone):
         for i, layer in enumerate(self.layers):
             x = layer(x)
             if i in self.out_indices:
-                
                 outs.append(x)
-                # print(x.size())
             if i==0:
                 x=self.rmpg(x)
-
-            # print(len(self.layers))
-            # print(x.size())
-
-
         return tuple(outs)
 
     def train(self, mode=True):
