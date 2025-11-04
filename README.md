@@ -1,4 +1,4 @@
-# Refinement Module based on Parse Graph of Feature Map for Human Pose Estimation (RMPG)
+# Refinement Module based on Parse Graph for Human Pose Estimation (RMPG)
 
 <table border="0" cellspacing="0" cellpadding="0" align="center">
   <tr>
