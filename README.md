@@ -85,7 +85,7 @@ nohup ./sh/test.sh>out.log 2>&1 &
 If you use our code or models in your research, please cite with:
 ```
 @article{liu2025refinement,
-  title={Refinement Module based on Parse Graph of Feature Map for Human Pose Estimation},
+  title={Refinement Module based on Parse Graph for Human Pose Estimation},
   author={Liu, Shibang and Xie, Xuemei and Shi, Guangming},
   journal={arXiv preprint arXiv:2501.11069},
   year={2025}
