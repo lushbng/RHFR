@@ -1,16 +1,20 @@
 # Refinement Module based on Parse Graph for Human Pose Estimation (RMPG)
 
-<table border="0" cellspacing="0" cellpadding="0" align="center">
+<p align="center">
+  <img src="figs/method.jpg" alt="Design" width="48%">
+</p>
+
+<!-- <table border="0" cellspacing="0" cellpadding="0" align="center">
   <tr>
-    <!-- <td width="48%">
+    <td width="48%">
       <img src="figs/feature_parse.jpg" alt="Overview" width="100%" />
-    </td> -->
+    </td>
     <td width="4%"></td>
     <td width="48%">
       <img src="figs/method.jpg" alt="Design" width="100%" />
     </td>
   </tr>
-</table>
+</table> -->
 
 # Main Results
 ## Results on COCO val2017 with detector having human AP of 56.4 on COCO val2017 dataset
