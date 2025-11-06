@@ -2,9 +2,9 @@
 
 <table border="0" cellspacing="0" cellpadding="0" align="center">
   <tr>
-    <td width="48%">
+    <!-- <td width="48%">
       <img src="figs/feature_parse.jpg" alt="Overview" width="100%" />
-    </td>
+    </td> -->
     <td width="4%"></td>
     <td width="48%">
       <img src="figs/method.jpg" alt="Design" width="100%" />
