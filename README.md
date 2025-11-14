@@ -90,7 +90,7 @@ If you use our code or models in your research, please cite with:
 ```
 @article{liu2025refinement,
   title={Refinement Module based on Parse Graph for Human Pose Estimation},
-  author={Liu, Shibang and Xie, Xuemei and Shi, Guangming},
+  author={Liu, Shibang and Xie, Xuemei},
   journal={arXiv preprint arXiv:2501.11069},
   year={2025}
 }
