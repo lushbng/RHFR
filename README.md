@@ -1,3 +1,6 @@
+Update: The RHFR code has been uploaded. The model weights and an updated README will be released soon. All other content remains unchanged.
+
+
 # Refinement Module based on Parse Graph for Human Pose Estimation (RMPG)
 
 <p align="center">
