@@ -1,7 +1,26 @@
 Update: The RHFR code has been uploaded. The model weights and an updated README will be released soon. All other content remains unchanged.
 
 
-# Refinement Module based on Parse Graph for Human Pose Estimation (RMPG)
+## Recursive Hierarchical Feature Refinement for Human Pose Estimation (Ours, New)
+> Using Node Attention
+# Main Results
+## Results on COCO val2017 with detector having human AP of 56.4 on COCO val2017 dataset
+| Method            | Input size | #Params | Backbone |    AP |config|log|weight|
+|--------------------|------------|---------|--------|-------|----|----|-------|
+| Hourglass+RMPG<sub>gp=[2,2]          |    256x256 | -M   |   Hourglass52 | -  |[config](RHFR_mmpose_based/configs/body_2d_keypoint/topdown_heatmap/coco/td-hm_hourglass52_8xb32-210e_coco-256x256.py)|[log](你的地址)|[weight](你的地址)
+| SWIN+RMPG<sub>G=[2,2]     |    256x192 | -M   |   SWIN-B | -  |[config](RHFR_mmpose_based/configs/body_2d_keypoint/topdown_heatmap/coco/td-hm_swin-b-p4-w7_8xb32-210e_coco-256x192.py)|[log](你的地址)|[weight](你的地址)
+| ViTPose+RMPG<sub>G=[2,2]             |    256x192 | -M   |   ViTPose-B| - |[config](无因为这个代码没有上传)|[log](你的地址)|[weight](你的地址)
+| ProbPose+RMPG<sub>G=[2,2]     |    256x192 | -M   | ProbPose-S| 0-  |[config](无因为这个代码没有上传)|[log](你的地址)|[weight](你的地址)
+| SimpleBaselines+RMPG<sub>G=[2,2]     |    256x192 | -M   |   ResNet-50 | -  |[config](RHFR_mmpose_based/configs/body_2d_keypoint/topdown_heatmap/coco/td-hm_res50_8xb64-210e_coco-256x192.py)|[log](你的地址)|[weight](你的地址)
+| MSPN+RMPG<sub>G=[2,2]     |    256x192 | -M   |   MSPN_50  | - |[config](RHFR_mmpose_based/configs/body_2d_keypoint/topdown_heatmap/coco/td-hm_mspn50_8xb32-210e_coco-256x192.py)|[log](你的地址)|[weight](你的地址)
+| RSN+RMPG<sub>G=[4,2]     |    256x192 | -M   |   RSN_50  | - |[config](RHFR_mmpose_based/configs/body_2d_keypoint/topdown_heatmap/coco/td-hm_rsn50_8xb32-210e_coco-256x192.py)|[log](你的地址)|[weight](你的地址)
+| Shufflenet+RMPG<sub>G=[2,2]     |    256x192 | 8.2M   |   Shufflenet_v2 | 0.629  |[config](RHFR_mmpose_based/configs/body_2d_keypoint/topdown_heatmap/coco/td-hm_shufflenetv2_8xb64-210e_coco-256x192.py)|[log](你的地址)|[weight](你的地址)
+| GTPT+RMPG<sub>G=[2,2]     |    256x192 | -M   |   GTPT-S | -  |[config](无因为这个代码没有上传)|[log](你的地址)|[weight](你的地址)
+
+
+
+## Refinement Module based on Parse Graph for Human Pose Estimation (RMPG, Previous Version)
+> Using Transformer Attention
 
 <p align="center">
   <img src="figs/method.jpg" alt="Design" width="48%">
