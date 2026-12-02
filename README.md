@@ -14,7 +14,7 @@ Update: The RHFR code has been uploaded. The model weights and an updated README
 | SimpleBaselines+RMPG<sub>G=[2,2]     |    256x192 | -M   |   ResNet-50 | -  |[config](RHFR_mmpose_based/configs/body_2d_keypoint/topdown_heatmap/coco/td-hm_res50_8xb64-210e_coco-256x192.py)|[log](你的地址)|[weight](你的地址)
 | MSPN+RMPG<sub>G=[2,2]     |    256x192 | -M   |   MSPN_50  | - |[config](RHFR_mmpose_based/configs/body_2d_keypoint/topdown_heatmap/coco/td-hm_mspn50_8xb32-210e_coco-256x192.py)|[log](你的地址)|[weight](你的地址)
 | RSN+RMPG<sub>G=[4,2]     |    256x192 | -M   |   RSN_50  | - |[config](RHFR_mmpose_based/configs/body_2d_keypoint/topdown_heatmap/coco/td-hm_rsn50_8xb32-210e_coco-256x192.py)|[log](你的地址)|[weight](你的地址)
-| Shufflenet+RMPG<sub>G=[2,2]     |    256x192 | 8.2M   |   Shufflenet_v2 | -  |[config](RHFR_mmpose_based/configs/body_2d_keypoint/topdown_heatmap/coco/td-hm_shufflenetv2_8xb64-210e_coco-256x192.py)|[log](你的地址)|[weight](你的地址)
+| Shufflenet+RMPG<sub>G=[2,2]     |    256x192 | -M   |   Shufflenet_v2 | -  |[config](RHFR_mmpose_based/configs/body_2d_keypoint/topdown_heatmap/coco/td-hm_shufflenetv2_8xb64-210e_coco-256x192.py)|[log](你的地址)|[weight](你的地址)
 | GTPT+RMPG<sub>G=[2,2]     |    256x192 | -M   |   GTPT-S | -  |[config]()|[log](你的地址)|[weight](你的地址)
 
 
