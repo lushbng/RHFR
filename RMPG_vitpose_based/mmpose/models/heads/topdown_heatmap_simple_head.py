@@ -11,6 +11,7 @@ from mmpose.models.utils.ops import resize
 from ..builder import HEADS
 import torch.nn.functional as F
 from .topdown_heatmap_base_head import TopdownHeatmapBaseHead
+from ..backbones.utils import RHFRBlock
 
 
 @HEADS.register_module()
@@ -76,6 +77,7 @@ class TopdownHeatmapSimpleHead(TopdownHeatmapBaseHead):
 
         if extra is not None and not isinstance(extra, dict):
             raise TypeError('extra should be dict or None.')
+        self.rhfr=RHFRBlock( dim=256,gp=2,  expend_w=1, gp_list=[2], repeat=1,compress_ratio=1)
 
         if num_deconv_layers > 0:
             self.deconv_layers = self._make_deconv_layer(
@@ -198,6 +200,7 @@ class TopdownHeatmapSimpleHead(TopdownHeatmapBaseHead):
         """Forward function."""
         x = self._transform_inputs(x)
         x = self.deconv_layers(x)
+        x=self.rhfr(x)
         x = self.final_layer(x)
         return x
 
