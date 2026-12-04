@@ -18,7 +18,6 @@ Update: The RHFR code has been uploaded. The model weights and an updated README
 | GTPT+RHFR<sub>G=[2,2]     |    256x192 | 5.5M   |   GTPT-S | 0.738  |[config]()|[log](https://huggingface.co/dayi212/RHFR/blob/main/train56/train.log)|[weight](https://huggingface.co/dayi212/RHFR/resolve/main/train56/model_best.pth)
 
 
-
 ## Refinement Module based on Parse Graph for Human Pose Estimation (RMPG, Previous Version)
 > Using Transformer Attention
 
