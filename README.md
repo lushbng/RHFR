@@ -1,5 +1,4 @@
-Update: The RHFR code has been uploaded. The model weights and an updated README will be released soon. All other content remains unchanged.
-
+Update: The RHFR code has been uploaded. 
 
 ## Recursive Hierarchical Feature Refinement for Human Pose Estimation (Ours, New)
 > Using Node Attention
